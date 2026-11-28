@@ -1,0 +1,54 @@
+# cond
+
+defn response(hey-bob):
+  cond:
+    s.!: 'Fine. Be that way!'
+    else: 'Whatever.'
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",VariableName,")"),Block(Mapping(Pair(Key(ControlKeyword),Block(Mapping(Pair(Key(PostfixExpression(VariableName,PostfixOperator)),String),Pair(Key(ControlKeyword),String)))))))))
+
+# if with then and else
+
+defn f(c):
+  if c =~ /[a-z]/:
+    then: 1
+    else: 2
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",VariableName,")"),Block(Mapping(Pair(Key(ControlKeyword,BinaryExpression(VariableName,Operator,Regex)),Block(Mapping(Pair(Key(ControlKeyword),Number),Pair(Key(ControlKeyword),Number)))))))))
+
+# loop with bindings
+
+defn keep(list predicate):
+  loop [result [] remaining list]:
+    recur(conj(result first(remaining)) rest(remaining))
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",VariableName,VariableName,")"),Block(Mapping(Pair(Key(ControlKeyword,Vector("[",VariableName,Vector("[","]"),VariableName,VariableName,"]")),Block(CallExpression(VariableName,ArgList("(",CallExpression(VariableName,ArgList("(",VariableName,CallExpression(VariableName,ArgList("(",VariableName,")")),")")),CallExpression(VariableName,ArgList("(",VariableName,")")),")")))))))))
+
+# Explicit key
+
+defn move(position instructions):
+  ? loop
+      [instruction *instructions] instructions
+  : if instruction:
+      recur: instructions
+      else: robot
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",VariableName,VariableName,")"),Block(Mapping(ExplicitPair(Key(ControlKeyword,Vector("[",VariableName,Splat,"]"),VariableName),CompactMapping(Pair(Key(ControlKeyword,VariableName),Block(Mapping(Pair(Key(ControlKeyword),VariableName),Pair(Key(ControlKeyword),VariableName)))))))))))
+
+# Return value
+
+defn f(x):
+  y =: x * 2
+  =>: y
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",VariableName,")"),Block(Mapping(Assignment(AssignTarget(VariableName),AssignOp,BinaryExpression(VariableName,Operator,Number)),Pair(Key("=>"),VariableName))))))

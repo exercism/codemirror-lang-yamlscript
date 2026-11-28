@@ -1,0 +1,59 @@
+# Data mapping
+
+next-direction =::
+  north: east
+  south: west
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,DataBlock(DataMapping(DataPair(DataKey(PlainScalar),PlainScalar),DataPair(DataKey(PlainScalar),PlainScalar))))))
+
+# Data sequence of mappings
+
+barn =::
+- fly: I don't know why she swallowed the fly.
+- spider: It wriggled and jiggled.
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,DataBlock(DataSequence(DataItem(DataCompactMapping(DataPair(DataKey(PlainScalar),PlainScalar))),DataItem(DataCompactMapping(DataPair(DataKey(PlainScalar),PlainScalar))))))))
+
+# Nested sequences
+
+test::
+- name: Single row
+  code: rows(1)
+  want:
+  - - 1
+
+==>
+
+Program(Mapping(Pair(Key(VariableName),DataBlock(DataSequence(DataItem(DataCompactMapping(DataPair(DataKey(PlainScalar),PlainScalar),DataPair(DataKey(PlainScalar),PlainScalar),DataPair(DataKey(PlainScalar),DataBlock(DataSequence(DataItem(DataCompactSequence(DataSequence(DataItem(Number))))))))))))))
+
+# Back to code from data
+
+nums =::
+  zipmap _ range():: 1
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,DataBlock(DataMapping(DataPair(DataKey(PlainScalar),Number))))))
+
+# Flow collection in data
+
+hmmm =::
+  [eggs, peanuts,
+   cats]
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,DataBlock(Vector("[",VariableName,VariableName,VariableName,"]")))))
+
+# Tagged value
+
+defn create(position direction): +
+  {'position' position}
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",VariableName,VariableName,")"),Tag,Block(Map("{",String,VariableName,"}")))))

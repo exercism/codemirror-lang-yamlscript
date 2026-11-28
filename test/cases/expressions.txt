@@ -1,0 +1,60 @@
+# Calls, members and chains
+
+x =: sentence.lc().re-seq(/\w+/).frequencies()
+y =: phrase:lc:reverse
+z =: robot.position.$key
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,CallExpression(MemberExpression(CallExpression(MemberExpression(CallExpression(MemberExpression(VariableName,".",PropertyName),ArgList("(",")")),".",PropertyName),ArgList("(",Regex,")")),".",PropertyName),ArgList("(",")"))),Assignment(AssignTarget(VariableName),AssignOp,ChainCall(ChainCall(VariableName,FunctionName),FunctionName)),Assignment(AssignTarget(VariableName),AssignOp,MemberExpression(MemberExpression(VariableName,".",PropertyName),".",Variable))))
+
+# Postfix operators
+
+n =: limit.++ + xs.# + x.--
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,BinaryExpression(BinaryExpression(PostfixExpression(VariableName,PostfixOperator),Operator,PostfixExpression(VariableName,PostfixOperator)),Operator,PostfixExpression(VariableName,PostfixOperator)))))
+
+# Binary operators and grouping
+
+shouting =: (s == uc(s)) && (uc(s) != lc(s))
+r =: (2 ... limit.++)
+p =: (+ a b)
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,BinaryExpression(ParenthesizedExpression("(",BinaryExpression(VariableName,Operator,CallExpression(VariableName,ArgList("(",VariableName,")"))),")"),Operator,ParenthesizedExpression("(",BinaryExpression(CallExpression(VariableName,ArgList("(",VariableName,")")),Operator,CallExpression(VariableName,ArgList("(",VariableName,")"))),")"))),Assignment(AssignTarget(VariableName),AssignOp,ParenthesizedExpression("(",BinaryExpression(Number,Operator,PostfixExpression(VariableName,PostfixOperator)),")")),Assignment(AssignTarget(VariableName),AssignOp,ParenthesizedExpression("(",Operator,VariableName,VariableName,")"))))
+
+# A key that ends with an operator
+
+defn leap-year(year):
+  (year % 400).! ||:
+    (year % 4).! &&
+    (year % 100).gt(0)
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",VariableName,")"),Block(Mapping(Pair(Key(PostfixExpression(ParenthesizedExpression("(",BinaryExpression(VariableName,Operator,Number),")"),PostfixOperator),KeyOperator),Block(BinaryExpression(PostfixExpression(ParenthesizedExpression("(",BinaryExpression(VariableName,Operator,Number),")"),PostfixOperator),Operator,CallExpression(MemberExpression(ParenthesizedExpression("(",BinaryExpression(VariableName,Operator,Number),")"),".",PropertyName),ArgList("(",Number,")"))))))))))
+
+# Leading member chain
+
+defn list-allergens(score):
+  (0 .. 7)
+    .filter(bit-test + score)
+    .map(hmmm)
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",VariableName,")"),Block(CallExpression(MemberExpression(CallExpression(MemberExpression(ParenthesizedExpression("(",BinaryExpression(Number,Operator,Number),")"),".",PropertyName),ArgList("(",BinaryExpression(VariableName,Operator,VariableName),")")),".",PropertyName),ArgList("(",VariableName,")"))))))
+
+# Collections
+
+v =: -[head *tail]
+m =: -{'north' move-north 'east' move-east}
+s =: \{1 2}
+q =: \'reverse
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,Vector("-[",VariableName,Splat,"]")),Assignment(AssignTarget(VariableName),AssignOp,Map("-{",String,VariableName,String,VariableName,"}")),Assignment(AssignTarget(VariableName),AssignOp,Set("\\{",Number,Number,"}")),Assignment(AssignTarget(VariableName),AssignOp,Quote("\\'",VariableName))))

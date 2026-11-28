@@ -1,0 +1,44 @@
+# Numbers, strings and characters
+
+a =: 42
+b =: -3.5e2
+c =: 'don''t'
+d =: "tab\t"
+e =: \\A
+f =: :keyword
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,Number),Assignment(AssignTarget(VariableName),AssignOp,Number),Assignment(AssignTarget(VariableName),AssignOp,String),Assignment(AssignTarget(VariableName),AssignOp,String),Assignment(AssignTarget(VariableName),AssignOp,Character),Assignment(AssignTarget(VariableName),AssignOp,Keyword)))
+
+# Booleans and nil
+
+t =: true
+u =: false
+v =: nil
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,Boolean),Assignment(AssignTarget(VariableName),AssignOp,Boolean),Assignment(AssignTarget(VariableName),AssignOp,Nil)))
+
+# Regular expressions
+
+question =: s =~ /\?$/
+x =: str/replace(value /\[\]|\(\)/ "")
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,BinaryExpression(VariableName,Operator,Regex)),Assignment(AssignTarget(VariableName),AssignOp,CallExpression(VariableName,ArgList("(",VariableName,Regex,String,")")))))
+
+# Block scalars
+
+lyrics =: |
+  I know an old lady who swallowed a fly.
+
+  She's dead, of course!
+
+defn f(): lyrics
+
+==>
+
+Program(Mapping(Assignment(AssignTarget(VariableName),AssignOp,BlockScalar),FunctionDefinition(defn,DefName,ParamList("(",")"),VariableName)))

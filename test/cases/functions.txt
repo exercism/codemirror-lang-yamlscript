@@ -1,0 +1,54 @@
+# Function definition with a block body
+
+!YS-v0
+
+defn two-fer(name):
+  "One for $(name || 'you'), one for me."
+
+==>
+
+Program(Tag,Mapping(FunctionDefinition(defn,DefName,ParamList("(",VariableName,")"),Block(String))))
+
+# Private function and inline body
+
+defn- move-north(position): update(position 'y' inc)
+
+==>
+
+Program(Mapping(FunctionDefinition("defn-",DefName,ParamList("(",VariableName,")"),CallExpression(VariableName,ArgList("(",VariableName,String,VariableName,")")))))
+
+# Function with a data-mode body
+
+defn create(position direction)::
+  position:: position
+  direction:: direction
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",VariableName,VariableName,")"),DataBlock(DataMapping(DataPair(DataKey(PlainScalar),VariableName),DataPair(DataKey(PlainScalar),VariableName))))))
+
+# Rest parameters
+
+defn reverse(*):
+  die: "Using the builtin 'reverse' function is disallowed."
+
+defn f(x *xs): xs
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",")"),Block(Mapping(Pair(Key(VariableName),String)))),FunctionDefinition(defn,DefName,ParamList("(",VariableName,Splat,")"),VariableName)))
+
+# Anonymous functions
+
+defn adder():
+  fn(a b): a + b
+
+g =: map(fn([[_ n c]] (c * I(n || 1))) xs)
+k =: \(update _ 'x' inc)
+
+defn join-all(input):
+  reduce (fn [acc c] (c + acc)) "": input
+
+==>
+
+Program(Mapping(FunctionDefinition(defn,DefName,ParamList("(",")"),Block(Mapping(Pair(Key(FnExpression(fn,ParamList("(",VariableName,VariableName,")"))),BinaryExpression(VariableName,Operator,VariableName))))),Assignment(AssignTarget(VariableName),AssignOp,CallExpression(VariableName,ArgList("(",FnExpression(fn,ParamList("(",Vector("[",Vector("[",VariableName,VariableName,VariableName,"]"),"]"),ParenthesizedExpression("(",BinaryExpression(VariableName,Operator,CallExpression(VariableName,ArgList("(",BinaryExpression(VariableName,Operator,Number),")"))),")"),")")),VariableName,")"))),Assignment(AssignTarget(VariableName),AssignOp,AnonymousFunction("\\(",VariableName,VariableName,String,VariableName,")")),FunctionDefinition(defn,DefName,ParamList("(",VariableName,")"),Block(Mapping(Pair(Key(VariableName,ParenthesizedExpression("(",FnExpression(fn,Vector("[",VariableName,VariableName,"]")),ParenthesizedExpression("(",BinaryExpression(VariableName,Operator,VariableName),")"),")"),String),VariableName))))))

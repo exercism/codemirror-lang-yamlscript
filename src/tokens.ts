@@ -63,20 +63,35 @@ const isIdentStart = (ch: number) =>
   (ch >= 97 && ch <= 122) || (ch >= 65 && ch <= 90) || ch == 95;
 const isIdentChar = (ch: number) => isIdentStart(ch) || (ch >= 48 && ch <= 57) || ch == DASH;
 
+// After a newline or a keyStart, the parser's error recovery can end an
+// entry without reading any text, and would then take another zero-width
+// token at the same place, forever. So the context remembers which of these
+// came last since the last real token, and the tokenizer won't repeat it.
+const AFTER_TEXT = 0,
+  AFTER_NEWLINE = 1,
+  AFTER_KEY_START = 2;
+
 class IndentContext {
   readonly hash: number;
+  private variants: (IndentContext | undefined)[] = [];
   constructor(
     readonly parent: IndentContext | null,
     readonly indent: number,
     // A sequence written at its key's indentation, as in "key:\n- a\n- b",
     // ends at the first line at that indentation that isn't a "- " item.
     readonly sequence: boolean,
+    readonly layout: number,
   ) {
-    this.hash = (parent ? (parent.hash * 31) | 0 : 0) + indent * 2 + (sequence ? 1 : 0);
+    this.hash = ((parent ? (parent.hash * 31) | 0 : 0) + indent * 8 + (sequence ? 4 : 0) + layout) | 0;
+  }
+
+  with(layout: number): IndentContext {
+    if (layout == this.layout) return this;
+    return (this.variants[layout] ??= new IndentContext(this.parent, this.indent, this.sequence, layout));
   }
 }
 
-const top = new IndentContext(null, 0, false);
+const top = new IndentContext(null, 0, false, AFTER_TEXT);
 
 // The column of the input's position, counting a tab as reaching the next
 // multiple of 8.
@@ -91,10 +106,12 @@ function columnOf(input: InputStream): number {
 }
 
 // The column of the input's position if only spaces and tabs come before it on
-// its line, and -1 otherwise.
+// its line, and -1 otherwise. The first line has no line break before it, so
+// it gives -1 too.
 function lineStartColumn(input: InputStream): number {
   for (let i = -1; ; i--) {
     const ch = input.peek(i);
+    if (ch < 0) return -1;
     if (isLineEnd(ch)) break;
     if (ch != SPACE && ch != TAB) return -1;
   }
@@ -105,10 +122,12 @@ export const trackIndent = new ContextTracker<IndentContext>({
   start: top,
   shift(context, term, _stack, input) {
     if (term == indent || term == seqIndent || term == compactStart) {
-      return new IndentContext(context, columnOf(input), term == seqIndent);
+      return new IndentContext(context.with(AFTER_TEXT), columnOf(input), term == seqIndent, AFTER_NEWLINE);
     }
     if (term == dedent) return context.parent || context;
-    return context;
+    if (term == newline) return context.with(AFTER_NEWLINE);
+    if (term == keyStart) return context.with(AFTER_KEY_START);
+    return context.with(AFTER_TEXT);
   },
   hash: (context) => context.hash,
 });
@@ -198,7 +217,7 @@ export const layout = new ExternalTokenizer(
     }
     if (isBlank(next) || next == HASH) return;
 
-    const column = lineStartColumn(input);
+    const column = context.layout == AFTER_TEXT ? lineStartColumn(input) : -1;
     if (column >= 0) {
       const dashLine = next == DASH && isBlank(input.peek(1));
       if (column > context.indent) {
@@ -214,12 +233,13 @@ export const layout = new ExternalTokenizer(
 
     if (next == DASH && isBlank(input.peek(1))) {
       if (stack.canShift(seqDash)) return input.acceptToken(seqDash, 1);
-      if (stack.canShift(compactStart)) return input.acceptToken(compactStart);
+      if (context.layout == AFTER_TEXT && stack.canShift(compactStart)) return input.acceptToken(compactStart);
     }
     if (next == QUESTION && isBlank(input.peek(1)) && stack.canShift(explicitKey)) {
       return input.acceptToken(explicitKey, 1);
     }
-    const compact = stack.canShift(compactStart);
+    if (context.layout == AFTER_KEY_START) return;
+    const compact = context.layout == AFTER_TEXT && stack.canShift(compactStart);
     if ((compact || stack.canShift(keyStart)) && lineHasKey(input)) {
       input.acceptToken(compact ? compactStart : keyStart);
     }
@@ -328,7 +348,7 @@ export const plainScalars = new ExternalTokenizer(
       text += String.fromCharCode(ch);
       if (ch != SPACE && ch != TAB) end = i + 1;
     }
-    if (ownToken.test(text.trim())) return;
+    if (end == 0 || ownToken.test(text.trim())) return;
     input.acceptToken(PlainScalar, end);
   },
   { contextual: true },
