@@ -1,30 +1,210 @@
-@top Program { expression* }
+// A YAMLScript file is a YAML document whose keys and values are code. The
+// external tokenizers in tokens.ts handle the YAML layer: indentation, which
+// lines are mapping keys, the colons that end keys, block scalars and data
+// mode's plain scalars. The rules below describe the code inside.
 
-@skip { LineComment | whitespace }
+@context trackIndent from "./tokens"
 
-expression {
-  literal
+@external tokens layout from "./tokens" {
+  indent, seqIndent, dedent, newline, compactStart, keyStart, seqDash, explicitKey
 }
 
-literal {
-  BooleanLiteral |
-  IntegerLiteral |  
-  FloatingPointLiteral
+@external tokens colons from "./tokens" { colon, doubleColon, chainColon }
+
+@external tokens keyOperators from "./tokens" { KeyOperator }
+
+@external tokens blockScalars from "./tokens" { BlockScalar }
+
+@external tokens plainScalars from "./tokens" { PlainScalar }
+
+@external tokens callParens from "./tokens" { callParen[@name="(", closedBy=")"] }
+
+@external tokens controlKeywords from "./tokens" { ControlKeyword }
+
+@precedence {
+  member @left,
+  postfix @left,
+  call @left,
+  binary @left
 }
+
+@top Program { Tag (newline body)? | body? }
+
+body { Mapping | Sequence }
+
+Mapping { entry (newline entry)* }
+
+Sequence { SequenceItem (newline SequenceItem)* }
+
+entry { Pair | Assignment | FunctionDefinition | ExplicitPair }
+
+// `key: value` and `key:: data`. In YAMLScript most keys are code, as in
+// `if x > 0: 'positive'`.
+Pair { keyStart Key afterKey }
+
+Key { "=>" | expressions KeyOperator? }
+
+// `x =: 1` binds x, and `n +=: 1` updates n.
+Assignment { keyStart AssignTarget AssignOp afterKey }
+
+AssignTarget { expression+ }
+
+FunctionDefinition { keyStart (kw<"defn"> | kw<"defn-"> | kw<"defmacro">) DefName ParamList? afterKey }
+
+// `? key` on one line and `: value` on the next.
+ExplicitPair { explicitKey Key newline (colon (value | CompactMapping)? | doubleColon dataValue?) }
+
+afterKey { colon value? | doubleColon dataValue? }
+
+value { properties (expressions | Block)? | expressions | Block | BlockScalar }
+
+// `key: +` followed by a block, like a tag, marks the block as code.
+properties { Tag | plusTag }
+
+plusTag[@name=Tag] { "+" }
+
+// `if`, `loop`, `cond` and other words that control the code, written first
+// in a key, value or list.
+expressions { ControlKeyword expression* | expression+ }
+
+Block { (indent | seqIndent) (Mapping | Sequence | expressions) dedent }
+
+CompactMapping { compactStart entry (newline entry)* dedent }
+
+SequenceItem { seqDash (value | CompactMapping | CompactSequence)? }
+
+// `- - 1` starts a sequence inside a sequence item.
+CompactSequence { compactStart Sequence dedent }
+
+// After `::` a value is data: `north` is a string, until another `::`
+// switches back to code.
+dataValue { properties (dataScalar+ | DataBlock)? | dataScalar+ | DataBlock | BlockScalar }
+
+DataBlock { (indent | seqIndent) (DataMapping | DataSequence | dataScalar+) dedent }
+
+DataMapping { DataPair (newline DataPair)* }
+
+DataPair { keyStart DataKey (colon dataValue? | doubleColon value?) }
+
+DataKey { dataScalar+ }
+
+DataSequence { DataItem (newline DataItem)* }
+
+DataItem { seqDash (dataValue | DataCompactMapping | DataCompactSequence)? }
+
+DataCompactSequence { compactStart DataSequence dedent }
+
+DataCompactMapping { compactStart DataPair (newline DataPair)* dedent }
+
+dataScalar { PlainScalar | Number | String | Boolean | Nil | Keyword | Vector | Map }
+
+expression { BinaryExpression | FnExpression | Splat | form }
+
+BinaryExpression { expression !binary Operator expression }
+
+// `fn(x): x + 1` in a key, and `(fn [x] (inc x))` in an expression.
+FnExpression { kw<"fn"> (ParamList | Vector) }
+
+form {
+  VariableName | Keyword | Number | String | Character | Regex | Boolean | Nil |
+  CallExpression | MemberExpression | PostfixExpression | ChainCall | LeadingMember |
+  ParenthesizedExpression | AnonymousFunction | Vector | Map | Set | Quote
+}
+
+CallExpression { form !call ArgList }
+
+ArgList { callParen (expression* | "*") ")" }
+
+MemberExpression { form !member "." property }
+
+// `.map(inc)` at the start of a value continues the expression in its key.
+LeadingMember { "." property }
+
+property { PropertyName | Number | String | Variable }
+
+PostfixExpression { form !postfix PostfixOperator }
+
+// `text:uc` calls uc on text.
+ChainCall { form !postfix chainColon FunctionName }
+
+// `(a + b)` groups, `(map inc xs)` is a call written as a list, and
+// `(+ a b)` calls an operator.
+ParenthesizedExpression { "(" (Operator expression* | ControlKeyword expression* | expression*) ")" }
+
+AnonymousFunction { "\\(" expression* ")" }
+
+Vector { ("[" | "-[" | "+[") expression* "]" }
+
+Map { ("{" | "-{" | "+{") expression* "}" }
+
+Set { "\\{" expression* "}" }
+
+Quote { "\\'" form }
+
+// The names in a parameter list are VariableName nodes, because a list such
+// as `fn([x] (inc x))` also holds the function's body.
+ParamList { callParen (expression* | "*") ")" }
+
+Splat { splat }
+
+Operator {
+  "+" | "-" | "*" | "/" | "%" | "**" | "==" | "!=" | "<" | ">" | "<=" | ">=" |
+  "&&" | "||" | "&&&" | "|||" | "=~" | "!~" | ".." | "..." | "->" | "->>"
+}
+
+AssignOp { "=" | "+=" | "-=" | "*=" | "/=" | ".=" | "||=" | "&&=" | "|||=" | "**=" }
+
+PostfixOperator { ".?" | ".!" | ".++" | ".--" | ".#" | ".@" }
+
+VariableName { identifier }
+DefName { identifier }
+PropertyName { identifier }
+FunctionName { identifier }
+
+Boolean { @specialize<identifier, "true" | "false"> }
+Nil { @specialize<identifier, "nil"> }
+
+kw<term> { @specialize[@name={term}]<identifier, term> }
+
+@skip { whitespace | Comment }
 
 @tokens {
-  whitespace { @whitespace+ }  
-  digit { @digit }
+  whitespace { $[ \t\r\n,]+ }
 
-  IntegerLiteral { digit+ }
+  Comment { "#" ![\n]* }
 
-  FloatingPointLiteral { digit+ "." digit+ }
+  identStart { $[a-zA-Z_] }
+  identChar { $[a-zA-Z0-9_\-] }
+  name { identStart identChar* }
 
-  BooleanLiteral { "true" | "false" }
+  identifier { name ("::" name)* ("/" name)? $[?!+*]* | "%" @digit+ }
 
-  @precedence { FloatingPointLiteral, IntegerLiteral }
+  splat { "*" name }
 
-  LineComment { "//" ![\n]* }
+  Variable { "$" name }
+
+  Keyword { ":" name $[?!]? }
+
+  Number { "-"? @digit+ ("." @digit+)? ($[eE] $[-+]? @digit+)? }
+
+  String {
+    $[-+]? ('"' (!["\\] | "\\" _)* '"' | "'" (!['] | "''")* "'")
+  }
+
+  Character { "\\\\" ($[a-zA-Z]+ | ![ \t\n]) }
+
+  Regex { "/" (![ \t\n/\\] | "\\" _) (![/\\] | "\\" _)* "/" }
+
+  Tag { "!" ![ \t\r\n]* }
+
+  @precedence { Regex, "/" }
+  @precedence { identifier, "%" }
+  @precedence { "!=", "!~", Tag }
+  @precedence { Number, "-" }
+  @precedence { splat, "**=", "**", "*=", "*" }
+
+  "(" ")" "[" "]" "{" "}" "-[" "+[" "-{" "+{" "\\(" "\\{" "\\'"
+  "." "=>"
 }
 
 @detectDelim
