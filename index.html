@@ -11,22 +11,17 @@
             import { EditorView, basicSetup } from "codemirror";
             import { yamlscript } from "./src/index.ts";
 
-            const doc = `
-      # Booleans
+            const doc = `!YS-v0
 
-      true
-      false
+# Return the Scrabble score for a word.
+scores =::
+  a: 1
+  b: 3
 
-      # Integers
-
-      5
-      1000
-
-      # Floating-point numbers
-
-      3.2
-      1.134123
-      `
+defn score(word):
+  letters =: word:lc:seq
+  =>: letters.map(\\(scores.get(str(_) 0))):sum
+`
 
             new EditorView({
               doc: doc,

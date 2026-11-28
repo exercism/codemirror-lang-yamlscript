@@ -109,7 +109,7 @@ test("definitions and keys with blocks fold", () => {
 });
 
 test("broken code still parses to the end", () => {
-  // Each of these once made the parser take an empty token forever.
+  // If a tokenizer gives an empty token in these, the parser will loop forever.
   for (const code of ["defn c)\n :", "x: 1\ndefn c)\n :\n", "a =::\n  b:\n :"]) {
     expect(yamlscriptLanguage.parser.parse(code).length).toBe(code.length);
   }
