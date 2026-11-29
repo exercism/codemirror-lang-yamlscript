@@ -7,7 +7,7 @@ It has a Lezer grammar, highlighting, indentation, folding and autocomplete.
 
 ## How the grammar works
 
-A YAMLScript file is a YAML document whose keys and values are code, as in `defn score(x y):` or `if x > 0: 'positive'`.
+A YAMLScript file is a YAML document in which the keys and values are code, as in `defn score(x y):` or `if x > 0: 'positive'`.
 So the grammar has two layers:
 
 - The external tokenizers in `src/tokens.ts` handle the YAML layer.
@@ -17,19 +17,19 @@ So the grammar has two layers:
 After `::` (or `=::`), a value is data, and plain text such as `north` is a string.
 Another `::` inside data switches back to code.
 
-The rules follow Exercism's tree-sitter grammar for YAMLScript, which the representer uses.
+The rules follow Exercism's tree-sitter grammar for YAMLScript, which is used by the representer.
 
 ## Autocomplete
 
 The completion offers:
 
-- the functions in YAMLScript's `ys::std` library, and the `clojure.core` names that YAMLScript can call.
+- the functions in YAMLScript's `ys::std` library, and the `clojure.core` names that can be called from YAMLScript.
 - snippets for `defn`, `defn-`, `fn`, `if`, `when`, `cond`, `each`, `for`, `loop` and `=:`, and the `!YS-v0` header at the start of a file.
 - the functions and bindings defined in the file, where they are in scope.
   Top-level `defn` names and bindings are offered everywhere.
   A function's parameters, the bindings in a block, and the names bound by `loop`, `for`, `each`, `let` and `fn` are offered inside them.
 
-It offers nothing inside strings, comments, regular expressions or data-mode text, or while a new function name or parameter is typed.
+Completion switches off inside strings, comments, regular expressions and data-mode text, and while a new function name or parameter is being typed.
 
 ## What it doesn't parse yet
 
@@ -66,7 +66,7 @@ It offers nothing inside strings, comments, regular expressions or data-mode tex
 
 ## Structure
 
-The repo's source files are defined in [TypeScript](https://www.typescriptlang.org/).
+The repo's source files are written in [TypeScript](https://www.typescriptlang.org/).
 
 The repo is structured as follows:
 
@@ -99,8 +99,8 @@ Run `bun install` to install all dependencies.
 ## Developing
 
 To help with development, run `bun run dev`.
-This will start a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders the `index.html` file.
-The `#editor` element gets populated with some sample source code of your choosing and then it will get transformed by the grammar defined in `src/syntax.grammar`.
+This starts a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders the `index.html` file.
+The `#editor` element holds some sample source code of your choosing, which the grammar in `src/syntax.grammar` highlights.
 Any changes to the grammar will auto-refresh the dev server's rendered contents.
 
 ## Testing
