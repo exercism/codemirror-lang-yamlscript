@@ -1,7 +1,15 @@
 {
   "name": "@exercism/codemirror-lang-yamlscript",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "YAMLScript language support for CodeMirror",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/exercism/codemirror-lang-yamlscript.git"
+  },
+  "homepage": "https://github.com/exercism/codemirror-lang-yamlscript#readme",
+  "bugs": {
+    "url": "https://github.com/exercism/codemirror-lang-yamlscript/issues"
+  },
   "scripts": {
     "prepare": "bun --bun rollup -c",
     "test": "bun run prepare && bun test",
@@ -15,6 +23,9 @@
     "require": "./dist/index.cjs"
   },
   "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
   "sideEffects": false,
   "publishConfig": {
     "access": "public"

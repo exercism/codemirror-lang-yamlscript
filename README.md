@@ -52,6 +52,19 @@ Completion switches off inside strings, comments, regular expressions and data-m
 - Yarn: `yarn add @exercism/codemirror-lang-yamlscript`
 - Bun: `bun add @exercism/codemirror-lang-yamlscript`
 
+## Usage
+
+```js
+import { EditorView, basicSetup } from "codemirror";
+import { yamlscript } from "@exercism/codemirror-lang-yamlscript";
+
+new EditorView({
+  doc: "!YS-v0\n\ndefn square(x): x * x\n",
+  extensions: [basicSetup, yamlscript()],
+  parent: document.querySelector("#editor"),
+});
+```
+
 ## Prerequisites
 
 - [Bun](https://bun.sh/)
@@ -103,6 +116,11 @@ This starts a [Vite](https://vite.dev/) dev server (usually at http://localhost:
 The `#editor` element holds some sample source code of your choosing, which the grammar in `src/syntax.grammar` highlights.
 Any changes to the grammar will auto-refresh the dev server's rendered contents.
 
+## Building
+
+Run `bun run prepare` to build the package into `dist`.
+`bun install` also runs it.
+
 ## Testing
 
 The `test/cases` directory contains the grammar's test files.
@@ -113,4 +131,6 @@ Note: test (case) files should be relatively small and focus on a single aspect 
 
 ## Publishing
 
-Run `bun publish` to publish the plugin to NPM.
+To publish a new version, set `version` in `package.json` and commit it.
+Then push a tag of the same version with a `v` in front, such as `v1.0.1`.
+The publish workflow builds and tests the package, then publishes it to npm.
