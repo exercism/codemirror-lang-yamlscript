@@ -119,7 +119,7 @@ Any changes to the grammar will auto-refresh the dev server's rendered contents.
 ## Building
 
 Run `bun run prepare` to build the package into `dist`.
-`bun install` also runs it.
+`bun install` also runs this script.
 
 ## Testing
 
@@ -132,5 +132,5 @@ Note: test (case) files should be relatively small and focus on a single aspect 
 ## Publishing
 
 To publish a new version, set `version` in `package.json` and commit it.
-Then push a tag of the same version with a `v` in front, such as `v1.0.1`.
+Then push a git tag named `v` followed by that version, such as `v1.0.1` for version 1.0.1.
 The publish workflow builds and tests the package, then publishes it to npm.
