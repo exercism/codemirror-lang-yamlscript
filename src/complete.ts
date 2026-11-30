@@ -9,6 +9,7 @@ import type {
 import type { EditorState } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
 import { ysStd, specialForms, coreMacros, coreFunctions, coreVars } from "./builtins";
+import { onlyAtCursor } from "./typed-word";
 
 // A YAMLScript name, such as `x`, `is-paired`, `empty?` or `swap!`.
 const Identifier = /^[a-zA-Z_][\w-]*[?!+*]*$/;
@@ -191,6 +192,7 @@ export const localCompletionSource: CompletionSource = (context: CompletionConte
   // The name being typed is in the tree as a name of its own, and offering
   // it back as its own completion helps nobody.
   if (word) names.delete(word.text);
-  const options = [...names].map(([label, type]) => ({ label, type, boost: 1 }));
+  const written = [...names].filter(([label]) => !onlyAtCursor(context, label));
+  const options = written.map(([label, type]) => ({ label, type, boost: 1 }));
   return { from: word ? word.from : context.pos, options, validFor: Identifier };
 };
